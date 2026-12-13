@@ -1,0 +1,11 @@
+RewriteEngine On
+RewriteBase /
+
+# Pretty URLs for blog
+RewriteRule ^blogs/?$ index.php?home=blog [L,QSA]
+RewriteRule ^blogs/([^/]+)/?$ index.php?home=blog-detail&slug=$1 [L,QSA]
+
+# Prevent direct web access to SQL dumps and Docker config
+<FilesMatch "\.(sql|yml|yaml)$|^Dockerfile$">
+    Require all denied
+</FilesMatch>
