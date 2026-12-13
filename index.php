@@ -1,6 +1,28 @@
 <?php
 error_reporting(0);date_default_timezone_set('Asia/Ho_Chi_Minh');
-ob_start();
+ob_start(function ($html) {
+    $startTag = '<!--SEO-START-->';
+    $endTag = '<!--SEO-END-->';
+    $startPos = strpos($html, $startTag);
+    if ($startPos === false) {
+        return $html;
+    }
+    $endPos = strpos($html, $endTag, $startPos + strlen($startTag));
+    if ($endPos === false) {
+        return $html;
+    }
+    $seoBlock = trim(substr($html, $startPos + strlen($startTag), $endPos - ($startPos + strlen($startTag))));
+    $cleaned = substr($html, 0, $startPos) . substr($html, $endPos + strlen($endTag));
+    $headEndPos = stripos($cleaned, '</head>');
+    if ($headEndPos === false) {
+        return $html;
+    }
+    $headPart = substr($cleaned, 0, $headEndPos);
+    $bodyPart = substr($cleaned, $headEndPos);
+    $headPart = preg_replace('/\s*<title\b[^>]*>.*?<\/title>/is', '', $headPart, 1);
+    $headPart = preg_replace('/\s*<meta\b[^>]*\bname\s*=\s*["\']description["\'][^>]*>/i', '', $headPart, 1);
+    return $headPart . "\n" . $seoBlock . "\n" . $bodyPart;
+});
 session_start();
 define('TRUNKSJJ',true);
 include_once('jhshdjger/configurations.php');
@@ -28,8 +50,91 @@ if (isset($_GET['home']) && $_GET['home'] === 'blog-admin-login') {
  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=0, minimal-ui">
-    <meta name="description" content="Proxy Dân Cư | Proxy Việt Nam | Proxy Ipv4 | Proxy US (Mỹ)">
-    <title>CÔNG TY TNHH PROXY VN</title>
+<?php
+if (!function_exists('pv_seo_head')) {
+  function pv_seo_head() {
+    // Trang bài /blogs/... có thẻ SEO riêng trong blog-detail.php -> bỏ qua
+    if (strpos($_SERVER['REQUEST_URI'], '/blogs/') !== false) return;
+    $home = (isset($_GET['home']) && is_string($_GET['home'])) ? $_GET['home'] : '';
+
+    // 1) Trang tài khoản, trang admin blog -> noindex
+    $khong_index = array('donhangproxy', 'donhang4g', 'donhangcombo', 'donhangxoay', 'lichsutieu',
+      'lichsunap', 'hethan', 'naptien', 'feedback', 'taiungdung', 'quanlyvps', 'xoayip');
+    $noindex = in_array($home, $khong_index, true) || strpos($home, 'blog-admin') === 0;
+
+    // 2) Trang có nội dung riêng -> title, mô tả riêng, canonical về chính nó
+    $seo = array(
+      '' => array(
+        'Mua Proxy Việt Nam Giá Rẻ: Proxy Dân Cư, IPv4, 4G | ProxyVN',
+        'Mua proxy Việt Nam tại ProxyVN: proxy dân cư Viettel, FPT, VNPT, proxy IPv4, proxy xoay và proxy 4G. Nạp tiền, chọn gói và nhận proxy ngay trên web.'),
+      'muaproxy4g' => array(
+        'Mua Proxy 4G Việt Nam Từ Sim Vinaphone | ProxyVN',
+        'Proxy 4G tạo từ sim Vinaphone, IP di động thật, dung lượng 4GB mỗi ngày, tự làm mới lúc 0h. Hợp nuôi tài khoản mạng xã hội và chạy tool cần IP mobile.'),
+      'proxyxoay' => array(
+        'Proxy Xoay IPv4 Việt Nam, Key Xoay Theo Ngày | ProxyVN',
+        'Key proxy xoay IPv4 dùng theo ngày, đổi IP chủ động qua API hoặc tool, không giới hạn số lần đổi IP và băng thông. Mua key proxy xoay ngay tại ProxyVN.'),
+      'combo' => array(
+        'Gói Combo 90 Proxy Viettel Giá Tiết Kiệm | ProxyVN',
+        'Gói 90 proxy Viettel giá tiết kiệm cho nhu cầu dùng số lượng lớn, đổi bảo mật riêng cho từng proxy. Xem kỹ điều kiện của gói trước khi mua tại ProxyVN.'),
+      'thuevps' => array(
+        'Thuê VPS Tạo Tự Động, Dùng Sau 3-10 Phút | ProxyVN',
+        'Thuê VPS tại ProxyVN: chọn gói vCPU, RAM, SSD, vị trí máy chủ và hệ điều hành. VPS tạo tự động, dùng được sau 3-10 phút, gia hạn ngay trong trang quản lý.'),
+      'apixoay' => array(
+        'API Proxy Xoay: Hướng Dẫn Get Proxy Bằng Key | ProxyVN',
+        'Tài liệu API proxy xoay của ProxyVN: cách gọi GET hoặc POST để lấy proxy mới bằng key xoay, các tham số, kết quả trả về và video hướng dẫn sử dụng.'),
+      'apiv2' => array(
+        'Tài Liệu API Mua Proxy Tự Động | ProxyVN',
+        'Tài liệu API của ProxyVN để mua và quản lý proxy tự động bằng GET hoặc POST, có tham số và ví dụ gọi cụ thể, dễ tích hợp vào tool hoặc phần mềm riêng.'),
+      'blog' => array(
+        'Blog Proxy: Kiến Thức, Hướng Dẫn Cài Đặt Proxy | ProxyVN',
+        'Blog ProxyVN chia sẻ kiến thức về proxy, hướng dẫn cài proxy trên trình duyệt, điện thoại, phần mềm và cách chọn loại proxy phù hợp cho từng nhu cầu.'),
+      'muahang' => array(
+        'Quy Trình Mua Proxy Tại ProxyVN Qua 5 Bước',
+        'Hướng dẫn mua proxy tại Proxy.vn qua 5 bước: đăng ký tài khoản, nạp tiền, chọn dịch vụ, thanh toán để kích hoạt và gia hạn khi gần hết hạn sử dụng.'),
+      'sodu' => array(
+        'Chính Sách Nạp Tiền Và Sử Dụng Số Dư | ProxyVN',
+        'Quy định nạp tiền vào tài khoản Proxy.vn: các hình thức nạp, thời gian cộng số dư, cách dùng số dư để mua dịch vụ và các trường hợp được hoàn số dư.'),
+      'thanhtoan' => array(
+        'Chính Sách Thanh Toán | ProxyVN',
+        'Chính sách thanh toán của Proxy.vn: hình thức thanh toán, quy định nạp tiền, xử lý giao dịch chậm, xuất hóa đơn VAT và cam kết xử lý sự cố dịch vụ.'),
+      'hoantien' => array(
+        'Chính Sách Hoàn Tiền, Hủy Dịch Vụ | ProxyVN',
+        'Chính sách hoàn tiền và hủy dịch vụ tại Proxy.vn: nguyên tắc chung, trường hợp không hoàn tiền, trường hợp xét hỗ trợ riêng và giải quyết tranh chấp.'),
+      'baomat' => array(
+        'Chính Sách Bảo Mật | ProxyVN',
+        'Chính sách bảo mật của Proxy.vn: thông tin nào được thu thập, cách thu thập, mục đích sử dụng và cách ProxyVN bảo vệ dữ liệu cá nhân của khách hàng.'),
+      'dieukhoan' => array(
+        'Thỏa Thuận Sử Dụng Dịch Vụ | ProxyVN',
+        'Điều khoản sử dụng dịch vụ Proxy.vn: phạm vi áp dụng, đăng ký và bảo mật tài khoản, nghĩa vụ của người dùng cùng quyền và trách nhiệm của ProxyVN.'),
+    );
+
+    // 3) Trang ?home= còn lại (muaproxy, muaipv6, trangchu, dangnhap, giá trị lạ...) -> title trang chủ, canonical về trang chủ
+    if (isset($seo[$home])) {
+      $t = $seo[$home];
+      $canonical = ($home === '') ? 'https://proxy.vn/' : 'https://proxy.vn/?home=' . $home;
+    } else {
+      $t = $seo[''];
+      $canonical = 'https://proxy.vn/';
+    }
+
+    // Blog phân trang ?home=blog&page=N
+    if ($home === 'blog' && isset($_GET['page']) && is_string($_GET['page'])
+        && ctype_digit($_GET['page']) && (int)$_GET['page'] > 1) {
+      $canonical .= '&page=' . (int)$_GET['page'];
+      $t[0] = 'Blog Proxy - Trang ' . (int)$_GET['page'] . ' | ProxyVN';
+    }
+
+    echo '<title>' . htmlspecialchars($t[0]) . "</title>\n";
+    echo '<meta name="description" content="' . htmlspecialchars($t[1]) . "\">\n";
+    if ($noindex) {
+      echo "<meta name=\"robots\" content=\"noindex, follow\">\n";
+    } else {
+      echo '<link rel="canonical" href="' . htmlspecialchars($canonical) . "\">\n";
+    }
+  }
+}
+pv_seo_head();
+?>
 
     <base href="/">
     <link rel="apple-touch-icon" href="css/proxyvn.png">
@@ -381,7 +486,7 @@ justify-content: center;
         <ul class="nav navbar-nav flex-row">
             <li class="nav-item mr-auto">
 			<a class="navbar-brand" href="/">
-            <a href=""><img src="css/proxyvietnamvip.png" style="background-position: -65px -54px;height: 45px;"></a>
+            <a href=""><img src="css/proxyvietnamvip.png" alt="Proxy VN" width="1779" height="410" style="background-position: -65px -54px;height: 45px;width: auto;"></a>
             </a>
 			</li>
 			

@@ -1,8 +1,28 @@
 RewriteEngine On
 RewriteBase /
 
+# 301 Redirects for 13 legacy blog URLs
+RewriteRule ^blogs/cach-tim-dia-chi-may-chu-proxy/?$ /blogs/huong-dan-cach-tim-dia-chi-may-chu-proxy-don-gian [R=301,L]
+RewriteRule ^blogs/mua-proxy-viet-toc-do-cao-gia-re-uy-tin-hang-dau/?$ /blogs/mua-proxy-viet-toc-do-cao-gia-re-uy-tin [R=301,L]
+RewriteRule ^blogs/mua-proxy-viet-toc-do-cao-gia-re-uy-tin-hang-da/?$ /blogs/mua-proxy-viet-toc-do-cao-gia-re-uy-tin [R=301,L]
+RewriteRule ^blogs/cach-vao-trang-web-bi-chan-truy-cap-web-bi-chan-bang-proxy/?$ /blogs/cach-mo-khoa-youtube-bang-may-chu-proxy [R=301,L]
+RewriteRule ^blogs/benchmark-proxy/?$ /blogs/benchmark-proxy-1 [R=301,L]
+RewriteRule ^blogs/mua-proxy-socks-5-o-dau-tot-de-dung-on-dinh-an-toan-va-lau-dai/?$ /blogs/mua-proxy-socks-5-o-dau-tot-de-dung-on-dinh-va-an-toan [R=301,L]
+RewriteRule ^blogs/cach-dung-fingerprint-browser-va-nuoi-tai-khoan/?$ /blogs/cach-dung-fingerprint-browser-va-proxy-nuoi-tai-khoan [R=301,L]
+RewriteRule ^blogs/cong-cu-ket-tra-proxy/?$ /blogs/cong-cu-kiem-tra-proxy [R=301,L]
+RewriteRule ^blogs/huong-dan-cach-tat-cai-dat-proxy-tren-windows/?$ /blogs/huong-dan-cach-tat-proxy-tren-windows [R=301,L]
+RewriteRule ^blogs/mua-proxy-o-vietnam-uy-tin-toc-do-cao/?$ /blogs/mua-proxy-o-viet-nam-uy-tin-toc-do-cao [R=301,L]
+RewriteRule ^blogs/mua-proxy-us-toc-do-cao-gia-re-uy-tin-nhat-2024/?$ /blogs/mua-proxy-us-toc-do-cao-gia-re-uy-tin-nhat-2026 [R=301,L]
+RewriteRule ^blogs/nen-mua-proxy-4g-co-thoi-gian-xoay-bao-lau-la-hop-ly/?$ /blogs/nen-mua-proxy-4g [R=301,L]
+RewriteRule ^blogs/proxy-chaining-la-gi/?$ /blogs/proxy-chaining-la-gi-1 [R=301,L]
+
+# 301 Redirect /blogs (no slug) to /?home=blog
+RewriteRule ^blogs/?$ /?home=blog [R=301,L]
+
+# Dynamic sitemap.xml (Việc 13 & 14)
+RewriteRule ^sitemap\.xml$ sitemap.php [L]
+
 # Pretty URLs for blog
-RewriteRule ^blogs/?$ index.php?home=blog [L,QSA]
 RewriteRule ^blogs/([^/]+)/?$ index.php?home=blog-detail&slug=$1 [L,QSA]
 
 # Prevent direct web access to SQL dumps and Docker config

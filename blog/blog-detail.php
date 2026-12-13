@@ -19,18 +19,20 @@ $stmt->execute([$slug]);
 $post = $stmt->fetch(PDO::FETCH_ASSOC);
 if (!$post) {
     // Post not found
+    http_response_code(404);
     echo '<div class="container mt-5"><div class="alert alert-danger">Bài viết không tồn tại hoặc đã bị xóa.</div></div>';
     exit;
 }
 
 // SEO Meta for Blog Detail
 $seo_title = htmlspecialchars($post['seo_title'] ?: $post['title']);
-$seo_description = htmlspecialchars($post['seo_description'] ?: substr(strip_tags($post['excerpt'] ?: $post['content']), 0, 160));
+$seo_description = htmlspecialchars($post['seo_description'] ?: mb_substr(strip_tags($post['excerpt'] ?: $post['content']), 0, 160, 'UTF-8'));
 $seo_keywords = htmlspecialchars($post['seo_keywords'] ?: "proxy, mmo, blog");
 $og_image = $post['featured_image'] ? (strpos($post['featured_image'], 'http') === 0 ? $post['featured_image'] : $_SESSION['web'] . '/' . $post['featured_image']) : $_SESSION['web'] . '/css/proxyvn.png';
 $canonical_url = $_SESSION['web'] . '/blogs/' . $post['slug'];
 
 ?>
+<!--SEO-START-->
 <!-- SEO Meta Tags for Blog Detail -->
 <title><?php echo $seo_title; ?></title>
 <meta name="description" content="<?php echo $seo_description; ?>">
@@ -53,6 +55,7 @@ $canonical_url = $_SESSION['web'] . '/blogs/' . $post['slug'];
 <meta property="twitter:title" content="<?php echo $seo_title; ?>">
 <meta property="twitter:description" content="<?php echo $seo_description; ?>">
 <meta property="twitter:image" content="<?php echo $og_image; ?>">
+<!--SEO-END-->
 
 <link rel="stylesheet" href="css/theme-override.css">
 
@@ -78,9 +81,28 @@ $related = $related_posts->fetchAll(PDO::FETCH_ASSOC);
 
 // Get sidebar ad
 $sidebar_ad = $pdo->query("SELECT * FROM blog_popups WHERE is_active = 1 LIMIT 1")->fetch(PDO::FETCH_ASSOC);
+
+if (!function_exists('pv_img_dims')) {
+    function pv_img_dims($src, $fallbackW = 0, $fallbackH = 0) {
+        if ($src && strpos($src, 'http') !== 0) {
+            $path = dirname(__DIR__) . '/' . ltrim($src, '/');
+            if (is_file($path)) {
+                $size = @getimagesize($path);
+                if ($size && !empty($size[0]) && !empty($size[1])) {
+                    return ' width="' . (int)$size[0] . '" height="' . (int)$size[1] . '"';
+                }
+            }
+        }
+        if ($fallbackW > 0 && $fallbackH > 0) {
+            return ' width="' . (int)$fallbackW . '" height="' . (int)$fallbackH . '"';
+        }
+        return '';
+    }
+}
 ?>
 
 <!-- Blog Detail Content Only - No HTML Structure -->
+<main>
 <div class="app-content content blog-detail-page" style="min-height: unset">
     <div class="content-wrapper">
         <div class="row">
@@ -103,7 +125,8 @@ $sidebar_ad = $pdo->query("SELECT * FROM blog_popups WHERE is_active = 1 LIMIT 1
                         <div class="d-flex align-items-center mb-3" style="font-size: 15px;color: #666;line-height: 25px;font-weight: 400">
                             <span><i class="fa fa-user"></i> <?php echo htmlspecialchars($post['author_name']); ?></span>
                             <span class="mx-3"></span>
-                            <span> <i class="fa fa-calendar"> </i><?php echo date(' m-d-Y', strtotime($post['published_at'])); ?></span>
+                            <?php $ngay_dang = strtotime($post['published_at'] ?: $post['created_at']); ?>
+                            <span> <i class="fa fa-calendar"> </i><time datetime="<?php echo date('Y-m-d', $ngay_dang); ?>"><?php echo date('d/m/Y', $ngay_dang); ?></time></span>
                             <span class="mx-3"></span>
                             <span><i class="fa fa-clock-o"></i> <span id="reading-time">Đang tính...</span> phút đọc</span>
                         </div>
@@ -128,7 +151,7 @@ $sidebar_ad = $pdo->query("SELECT * FROM blog_popups WHERE is_active = 1 LIMIT 1
 
                     <?php if (!empty($post_tags)): ?>
                         <div class="mt-4 pt-3 border-top">
-                            <h6 class="mb-2"><i class="fa fa-tags"></i> Tags:</h6>
+                            <div class="h6 mb-2"><i class="fa fa-tags"></i> Tags:</div>
                             <div>
                                 <?php foreach ($post_tags as $tag): ?>
                                     <a href="?home=blog&tag=<?php echo htmlspecialchars($tag['slug']); ?>" class="badge badge-secondary mr-2 mb-1" style="text-decoration: none;"><?php echo htmlspecialchars($tag['name']); ?></a>
@@ -145,7 +168,7 @@ $sidebar_ad = $pdo->query("SELECT * FROM blog_popups WHERE is_active = 1 LIMIT 1
                 <?php if ($sidebar_ad): ?>
                 <div class="card mb-4 sidebar-ad-card" style="border: none; box-shadow: 0 4px 15px rgba(0,0,0,0.1); height: 400px; position: relative; overflow: hidden; border-radius: 12px;">
                     <a href="<?php echo htmlspecialchars($sidebar_ad['link_url']); ?>" target="_blank" style="display: block; width: 100%; height: 100%;">
-                        <img src="<?php echo htmlspecialchars($sidebar_ad['image_url']); ?>" alt="Quảng cáo" style="width: 100%; height: 100%; object-fit: cover;">
+                        <img src="<?php echo htmlspecialchars($sidebar_ad['image_url']); ?>" alt="Quảng cáo"<?php echo pv_img_dims($sidebar_ad['image_url']); ?> style="width: 100%; height: 100%; object-fit: cover;">
                         <div class="ad-overlay">
                             <span class="btn btn-primary btn-sm" style="background: #00918d; border: none; padding: 10px 25px; font-weight: 700; border-radius: 30px; box-shadow: 0 5px 15px rgba(0,145,141,0.4); text-transform: uppercase; letter-spacing: 1px;">Xem ngay</span>
                         </div>
@@ -154,7 +177,7 @@ $sidebar_ad = $pdo->query("SELECT * FROM blog_popups WHERE is_active = 1 LIMIT 1
                 <?php else: ?>
                 <div class="card mb-4 sidebar-ad-card" style="border: none; box-shadow: 0 4px 15px rgba(0,0,0,0.1); height: 400px; position: relative; overflow: hidden; border-radius: 12px;">
                     <a href="https://proxy.vn" target="_blank" style="display: block; width: 100%; height: 100%;">
-                        <img src="css/proxyvietnamvip.png" alt="Quảng cáo Proxy VN" style="width: 100%; height: 100%; object-fit: cover;">
+                        <img src="css/proxyvietnamvip.png" alt="Quảng cáo Proxy VN" width="1779" height="410" style="width: 100%; height: 100%; object-fit: cover;">
                         <div class="ad-overlay">
                             <span class="btn btn-primary btn-sm" style="background: #00918d; border: none; padding: 10px 25px; font-weight: 700; border-radius: 30px; text-transform: uppercase;">Xem ngay</span>
                         </div>
@@ -196,7 +219,7 @@ $sidebar_ad = $pdo->query("SELECT * FROM blog_popups WHERE is_active = 1 LIMIT 1
                     transform: scale(1.05);
                 }
 
-                .recent-post-item:hover h6 {
+                .recent-post-item:hover .recent-post-title {
                     color: #00918d;
                 }
 
@@ -349,7 +372,7 @@ $sidebar_ad = $pdo->query("SELECT * FROM blog_popups WHERE is_active = 1 LIMIT 1
                         padding-bottom: 75% !important; /* 4:3 ratio for very small screens */
                     }
 
-                    .recent-post-info h6 {
+                    .recent-post-info .recent-post-title {
                         font-size: 14px !important;
                         line-height: 20px !important;
                     }
@@ -376,9 +399,9 @@ $sidebar_ad = $pdo->query("SELECT * FROM blog_popups WHERE is_active = 1 LIMIT 1
                 </style>
                 <!-- Recent Posts with Image -->
                 <div style="margin-bottom: 15px;">
-                    <h6 class="mb-0" style="font-size: 18px; color: #732518; font-weight: 700; text-transform: uppercase;text-align:center;">
+                    <div class="h6 mb-0" style="font-size: 18px; color: #732518; font-weight: 700; text-transform: uppercase;text-align:center;">
                         TIN TỨC LIÊN QUAN
-                    </h6>
+                    </div>
                 </div>
 
                 <!-- Recent Posts with Image -->
@@ -402,7 +425,7 @@ $sidebar_ad = $pdo->query("SELECT * FROM blog_popups WHERE is_active = 1 LIMIT 1
                                 <div class="recent-post-image" style="position: relative; width: 100%; padding-bottom: 66.67%; /* 3:2 ratio */ background: #f5f5f5; overflow: hidden; border-radius: 8px; margin-bottom: 12px;">
                                     <?php if (!empty($recent_post['featured_image'])): ?>
                                         <img src="<?php echo htmlspecialchars($recent_post['featured_image']); ?>" 
-                                            alt="<?php echo htmlspecialchars($recent_post['title']); ?>"
+                                            alt="<?php echo htmlspecialchars($recent_post['title']); ?>"<?php echo pv_img_dims($recent_post['featured_image'], 600, 400); ?>
                                             style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s ease;">
                                     <?php else: ?>
                                         <div style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #732518 0%, #8b3a2a 100%); color: #fff; font-size: 14px;">
@@ -413,12 +436,12 @@ $sidebar_ad = $pdo->query("SELECT * FROM blog_popups WHERE is_active = 1 LIMIT 1
                                 
                                 <!-- Post Info -->
                                 <div class="recent-post-info">
-                                    <h6 style="font-size: 16px; font-weight: 700; color: #732518; margin-bottom: 8px; line-height: 25px; text-transform: uppercase;">
+                                    <p class="h6 recent-post-title" style="font-size: 16px; font-weight: 700; color: #732518; margin-bottom: 8px; line-height: 25px; text-transform: uppercase;">
                                         <?php 
                                         $title = $recent_post['title'];
                                         echo htmlspecialchars(mb_strlen($title) > 60 ? mb_substr($title, 0, 60) . '...' : $title); 
                                         ?>
-                                    </h6>
+                                    </p>
                                     <div style="font-size: 13px; color: #999;">
                                         <span style="margin-right: 10px;">
                                             
@@ -753,3 +776,4 @@ function copyCode(btn) {
     }, 2000);
 }
 </script>
+</main>
